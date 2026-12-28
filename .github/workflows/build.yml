@@ -1,5 +1,7 @@
 name: Build APK and EXE
 on: [workflow_dispatch, push]
+permissions:
+  contents: write
 jobs:
   exe:
     runs-on: windows-latest
@@ -10,6 +12,11 @@ jobs:
       - run: cd electron && npm install && npx electron-builder --win portable
       - uses: actions/upload-artifact@v4
         with: {name: AgentFateCommunity-exe, path: electron/dist/*.exe}
+      - name: Upload EXE to Release v1.0
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload v1.0 electron/dist/*.exe --clobber
   apk:
     runs-on: ubuntu-latest
     steps:
@@ -31,3 +38,7 @@ jobs:
           "$BT/apksigner" sign --ks build/debug.keystore --ks-pass pass:android --key-pass pass:android --out AgentFateCommunity.apk build/aligned.apk
       - uses: actions/upload-artifact@v4
         with: {name: AgentFateCommunity-apk, path: android/AgentFateCommunity.apk}
+      - name: Upload APK to Release v1.0
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload v1.0 android/AgentFateCommunity.apk --clobber
