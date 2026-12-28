@@ -1,0 +1,107 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Agent命运共同体</title><style>
+*{box-sizing:border-box;margin:0}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#06122e,#0a1f4d 55%,#071633);color:#eaf1ff;min-height:100vh;padding:16px;max-width:720px;margin:auto}
+h1{font-size:22px;margin:6px 0 2px}.sub{color:#9db6e8;font-size:13px;margin-bottom:14px}
+.glass{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:14px;margin-bottom:14px;backdrop-filter:blur(14px)}
+.strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.mem{flex:1;min-width:92px;text-align:center;padding:10px 4px;border-radius:16px;background:rgba(255,255,255,.06);border:2px solid transparent;cursor:pointer}
+.mem.sel{border-color:var(--c)}.dot{width:34px;height:34px;border-radius:50%;background:var(--c);margin:0 auto 6px;display:flex;align-items:center;justify-content:center;font-weight:700;color:#0a1f4d}
+.mem b{font-size:13px;display:block}.role{font-size:11px;color:#9db6e8}
+.st{font-size:11px;margin-top:4px;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.12);display:inline-block}
+h2{font-size:16px;margin-bottom:10px}input,select,textarea{width:100%;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:#fff;margin-bottom:8px;font-size:14px}
+button{background:#1d4ed8;color:#fff;border:0;padding:10px 16px;border-radius:99px;font-size:14px;cursor:pointer}
+button.ghost{background:rgba(255,255,255,.12)}button:active{opacity:.8}
+.card{background:rgba(255,255,255,.07);border-radius:14px;padding:10px;margin-bottom:8px;border-left:4px solid var(--c,#888)}
+.card small{color:#9db6e8}.card .res{white-space:pre-wrap;font-size:13px;margin-top:6px;color:#dbe7ff;max-height:180px;overflow:auto}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row button{padding:6px 12px;font-size:12px}
+.col h3{font-size:14px;margin:10px 0 8px}.log{font-size:12px;color:#9db6e8;white-space:pre-wrap;max-height:160px;overflow:auto}
+.tabs{display:flex;gap:8px;margin-bottom:14px}.tabs button{flex:1;background:rgba(255,255,255,.1)}.tabs button.on{background:#1d4ed8}
+label{font-size:12px;color:#9db6e8}
+</style></head><body>
+<h1>Agent命运共同体</h1><div class="sub">独立版 · 六人团队 · 状态映射真实动作 · 只用你自己的免费 API</div>
+<div class="glass"><div class="strip" id="strip"></div>
+<div class="row" style="margin-top:10px"><select id="manualSt" style="flex:1;margin:0">
+<option value="">手动状态：恢复自动</option><option value="standby">待命（人工暂停）</option><option value="blocked">受阻（人工标记）</option></select>
+<button class="ghost" onclick="setManual()">应用</button></div></div>
+<div class="tabs"><button id="tabBoard" class="on" onclick="show('board')">任务看板</button>
+<button id="tabCfg" onclick="show('cfg')">API 配置</button></div>
+<div id="board">
+<div class="glass"><h2>派活</h2>
+<input id="title" placeholder="任务标题"><textarea id="prompt" rows="3" placeholder="任务内容（派给选中成员，真调用其 API）"></textarea>
+<div class="row"><button onclick="dispatch()">派活并执行</button><button class="ghost" onclick="addTodo()">只建待办卡</button></div></div>
+<div class="glass" id="cols"></div>
+<div class="glass"><h2>工作日志</h2><div class="log" id="log"></div></div></div>
+<div id="cfg" style="display:none"><div class="glass"><h2>成员 API 配置（OpenAI 兼容）</h2>
+<p class="sub">Key 只存本机 localStorage，不上传。只填长期免费通道；出现付费要求立即停用。</p>
+<div id="cfgList"></div><button onclick="saveCfg()">保存配置</button></div></div>
+<script>
+const MEMBERS=[
+{key:'sun',name:'$un',role:'项目经理',color:'#3b82f6',model:''},
+{key:'deepseek',name:'DeepSeek',role:'算法工程师',color:'#eab308',model:'deepseek-chat'},
+{key:'qwen',name:'Qwen',role:'开发/技术文档',color:'#a855f7',model:'qwen-plus'},
+{key:'glm',name:'GLM',role:'视觉设计师',color:'#f97316',model:'glm-4-flash'},
+{key:'gpt',name:'GPT',role:'测试/语音识别',color:'#22c55e',model:'gpt-oss-120b'},
+{key:'gemma',name:'Gemma',role:'数据分析师',color:'#ef4444',model:'gemma-3-27b-it'}];
+const ST={idle:'空闲',thinking:'思考中',working:'工作中',done:'已完成',standby:'待命',blocked:'受阻'};
+let S=JSON.parse(localStorage.getItem('afc')||'{}');
+S.status=S.status||{};S.manual=S.manual||{};S.tasks=S.tasks||[];S.log=S.log||[];S.cfg=S.cfg||{};
+let sel='sun';
+const save=()=>localStorage.setItem('afc',JSON.stringify(S));
+const log=m=>{S.log.unshift(new Date().toLocaleTimeString()+' '+m);S.log=S.log.slice(0,100);save();render()};
+function eff(k){return S.manual[k]||S.status[k]||'idle'}
+function setSt(k,v){S.status[k]=v;save();render();
+ if(v==='done')setTimeout(()=>{if(S.status[k]==='done'&&!S.manual[k]){S.status[k]='idle';save();render()}},45000)}
+function render(){
+ document.getElementById('strip').innerHTML=MEMBERS.map(m=>
+ `<div class="mem ${sel===m.key?'sel':''}" style="--c:${m.color}" onclick="sel='${m.key}';render()">
+ <div class="dot">${m.name[0]}</div><b>${m.name}</b><span class="role">${m.role}</span><br>
+ <span class="st">${ST[eff(m.key)]}</span></div>`).join('');
+ const cols=[['todo','待办'],['doing','进行中'],['done','已完成']];
+ document.getElementById('cols').innerHTML=cols.map(([c,n])=>{
+  const ts=S.tasks.filter(t=>t.col===c);const showN=S['exp_'+c]?ts.length:1;
+  return `<div class="col"><h3>${n}（${ts.length}）</h3>`+ts.slice(0,showN).map(card).join('')+
+  (ts.length>1?`<button class="ghost" onclick="S.exp_${c}=!S.exp_${c};save();render()">${S['exp_'+c]?'收起':'展开其余 '+(ts.length-1)+' 项'}</button>`:'')+'</div>'}).join('');
+ document.getElementById('log').textContent=S.log.join('\n');
+}
+function card(t){const m=MEMBERS.find(x=>x.key===t.member);
+ return `<div class="card" style="--c:${m.color}"><b>${esc(t.title)}</b> <small>${m.name} · ${t.time}</small>
+ ${t.result?`<div class="res">${esc(t.result)}</div>`:''}
+ <div class="row" style="margin-top:6px">
+ ${t.col!=='done'?`<button class="ghost" onclick="move(${t.id},'done')">完成</button>`:''}
+ ${t.col==='todo'?`<button class="ghost" onclick="run(${t.id})">执行</button>`:''}
+ <button class="ghost" onclick="del(${t.id})">删除</button></div></div>`}
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function show(v){board.style.display=v==='board'?'':'none';cfg.style.display=v==='cfg'?'':'none';
+ tabBoard.classList.toggle('on',v==='board');tabCfg.classList.toggle('on',v==='cfg');if(v==='cfg')renderCfg()}
+function setManual(){const v=manualSt.value;if(v)S.manual[sel]=v;else delete S.manual[sel];save();render();
+ log(MEMBERS.find(m=>m.key===sel).name+' 手动状态：'+(v?ST[v]:'恢复自动'))}
+function mk(col){const t={id:Date.now(),title:title.value||'未命名任务',prompt:prompt.value,member:sel,col,
+ time:new Date().toLocaleString()};S.tasks.unshift(t);save();render();return t}
+function addTodo(){mk('todo');log('新建待办：'+title.value)}
+async function dispatch(){const t=mk('doing');await run(t.id)}
+function move(id,col){const t=S.tasks.find(x=>x.id===id);t.col=col;save();render()}
+function del(id){S.tasks=S.tasks.filter(x=>x.id!==id);save();render()}
+async function run(id){const t=S.tasks.find(x=>x.id===id);const m=MEMBERS.find(x=>x.key===t.member);
+ if(S.manual[t.member]){t.result='成员处于'+ST[S.manual[t.member]]+'，已锁定，未执行。';t.col='todo';save();render();return}
+ const c=S.cfg[t.member]||{};
+ if(!c.base||!c.key||!c.model){t.result='未配置该成员 API（到「API 配置」填写免费通道的 Base URL / Key / 模型名）。';t.col='todo';save();render();return}
+ t.col='doing';setSt(t.member,'thinking');log('派活给 '+m.name+'：'+t.title);
+ try{const r=await fetch(c.base.replace(/\/$/,'')+'/chat/completions',{method:'POST',
+  headers:{'Content-Type':'application/json','Authorization':'Bearer '+c.key},
+  body:JSON.stringify({model:c.model,messages:[{role:'system',content:'你是'+m.name+'，'+m.role+'。直接完成任务并给出成果。'},
+  {role:'user',content:t.prompt||t.title}]})});
+  const j=await r.json();if(!r.ok)throw new Error(JSON.stringify(j).slice(0,300));
+  t.result=j.choices[0].message.content;t.col='done';setSt(t.member,'done');log(m.name+' 已完成：'+t.title);
+ }catch(e){t.result='执行失败：'+e.message;t.col='todo';setSt(t.member,'blocked');log(m.name+' 受阻：'+e.message)}
+ save();render()}
+function renderCfg(){cfgList.innerHTML=MEMBERS.map(m=>{const c=S.cfg[m.key]||{};
+ return `<label>${m.name} · ${m.role}</label>
+ <input id="b_${m.key}" placeholder="Base URL，如 https://api.example.com/v1" value="${esc(c.base||'')}">
+ <input id="k_${m.key}" type="password" placeholder="API Key（只存本机）" value="${esc(c.key||'')}">
+ <input id="m_${m.key}" placeholder="模型名" value="${esc(c.model||m.model)}">`}).join('')}
+function saveCfg(){MEMBERS.forEach(m=>S.cfg[m.key]={base:document.getElementById('b_'+m.key).value.trim(),
+ key:document.getElementById('k_'+m.key).value.trim(),model:document.getElementById('m_'+m.key).value.trim()});
+ save();alert('已保存到本机')}
+render();
+</script></body></html>

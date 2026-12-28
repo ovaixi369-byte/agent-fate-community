@@ -54,3 +54,12 @@
 ## License
 
 Apache License 2.0，见 [LICENSE](LICENSE)。Copyright 2026 Sun (ovaixi369-byte)。
+
+## 下载独立版（APK / EXE）
+
+独立重建版应用：六人团队、状态映射（思考中/工作中/已完成 45 秒/待命/受阻）、任务看板（折叠只显一个）、派活真调用你自填的免费 API（OpenAI 兼容，Key 只存本机）。
+
+- Android：`AgentFateCommunity.apk`（Releases 下载，13 KB，Android 8.0+）
+- Windows：`AgentFateCommunity-Windows.zip`（Releases 下载，解压后运行 `AgentFateCommunity.exe`）
+
+源码在本仓库 `app/`（应用本体）、`android/`（APK 壳）、`electron/`（EXE 壳）；GitHub Actions 工作流 `.github/workflows/build.yml` 可免费自动构建 APK 与 EXE。
