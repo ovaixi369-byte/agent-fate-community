@@ -1,5 +1,11 @@
 # Agent 命运共同体（Agent Fate Community）
 
+## ⬇️ 下载
+
+- **Android APK**：[AgentFateCommunity.apk 直接下载](https://github.com/ovaixi369-byte/agent-fate-community/releases/download/v1.0/AgentFateCommunity.apk)
+- **Windows EXE**：[Actions 最新构建](https://github.com/ovaixi369-byte/agent-fate-community/actions) → 打开最新一次成功运行 → 下载产物 `AgentFateCommunity-exe`
+- **Release 页**：[v1.0 发布页](https://github.com/ovaixi369-byte/agent-fate-community/releases/tag/v1.0)
+
 一个由主 Agent 担任项目经理、调度多名不同厂家 AI 模型协作工作的组织系统，运行在 Muse 平台的空间（Space）中，手机端为主要使用面。
 
 核心思想：**状态必须映射真实动作，分工定了就真执行。** 谁在思考、谁在工作、谁受阻，界面上显示的必须与真实调用严丝合缝，不报假状态、不假装完成。
