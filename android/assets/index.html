@@ -178,33 +178,51 @@ function renderScenes(){$('scenes').innerHTML=SCENES.map((s,si)=>
  ${MEMBERS.map(m=>`<span class="chip" style="--c:${m.color};left:${s.pos[m.key][0]}%;top:${s.pos[m.key][1]}%" onclick="sel='${m.key}';renderStrip();toast('${m.name} · '+ST[eff('${m.key}')])">${esc(m.name)} ${ST[eff(m.key)]}</span>`).join('')}
  <div class="cap"><b>${s.name}</b><span>${s.sub}</span></div></div>`).join('')}
 
-let fxRun=false;
+let fxRun=false;const MATTES={};
+function buildMatte(si){const s=SCENES[si];const img=new Image();
+ img.onload=()=>{const W=640,H=400;const c=document.createElement('canvas');c.width=W;c.height=H;
+  const x=c.getContext('2d');x.drawImage(img,0,0,W,H);
+  const d=x.getImageData(0,0,W,H),px=d.data;
+  const inPoly=(u,v)=>s.mask.some(poly=>{let inside=false;
+   for(let i=0,j=poly.length-1;i<poly.length;j=i++){const xi=poly[i][0],yi=poly[i][1],xj=poly[j][0],yj=poly[j][1];
+    if(((yi>v)!==(yj>v))&&(u<(xj-xi)*(v-yi)/(yj-yi)+xi))inside=!inside}return inside});
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){const k=(j*W+i)*4,r=px[k],g=px[k+1],b=px[k+2],u=i/W,v=j/H;
+   let ok=inPoly(u,v);
+   if(ok){if(s.fx==='snow')ok=(b>r+18&&b>55&&r<150);
+    else if(s.fx==='rain')ok=(b>=r-6&&r<175&&!(r>b+22));
+    else ok=(b>r+25&&g>r+5&&(u>.17||v<.44))}
+   px[k]=255;px[k+1]=255;px[k+2]=255;px[k+3]=ok?255:0}
+  x.putImageData(d,0,0);MATTES[si]=c};
+ img.src=IMGS[s.img]}
 function startFx(){if(fxRun)return;fxRun=true;
- const parts={};
+ SCENES.forEach((s,si)=>buildMatte(si));
+ const parts={},offs={};
  function tick(){requestAnimationFrame(tick);
   document.querySelectorAll('canvas.fx').forEach(cv=>{
-   const s=SCENES[+cv.dataset.fx];const r=cv.getBoundingClientRect();
-   if(r.width<10)return;
+   const si=+cv.dataset.fx,s=SCENES[si],r=cv.getBoundingClientRect();
+   if(r.width<10||!MATTES[si])return;
    if(cv.width!==Math.round(r.width)){cv.width=r.width;cv.height=r.height}
-   const ctx=cv.getContext('2d');ctx.clearRect(0,0,cv.width,cv.height);
-   ctx.save();ctx.beginPath();
-   s.mask.forEach(poly=>{poly.forEach((p,i)=>i?ctx.lineTo(p[0]*cv.width,p[1]*cv.height):ctx.moveTo(p[0]*cv.width,p[1]*cv.height));ctx.closePath()});
-   ctx.clip();
-   const key=cv.dataset.fx;
-   if(!parts[key]){const n=s.fx==='rain'?160:s.fx==='snow'?90:60;
+   if(!offs[si])offs[si]=document.createElement('canvas');
+   const oc=offs[si];if(oc.width!==cv.width){oc.width=cv.width;oc.height=cv.height}
+   const ctx=oc.getContext('2d');ctx.clearRect(0,0,oc.width,oc.height);
+   const key=si;
+   if(!parts[key]){const n=s.fx==='rain'?220:s.fx==='snow'?120:80;
     parts[key]=Array.from({length:n},()=>({x:Math.random(),y:Math.random(),r:Math.random(),v:.3+Math.random()*.7,ph:Math.random()*6.28}))}
    const t=Date.now()/1000;
    parts[key].forEach(p=>{
     if(s.fx==='snow'){p.y+=.0009*p.v;p.x+=Math.sin(t+p.ph)*.0004;if(p.y>1)p.y=0;
-     ctx.fillStyle='rgba(255,255,255,'+(.45+p.r*.5)+')';ctx.beginPath();
-     ctx.arc(p.x*cv.width,p.y*cv.height,.8+p.r*1.8,0,6.28);ctx.fill()}
+     ctx.fillStyle='rgba(255,255,255,'+(.5+p.r*.5)+')';ctx.beginPath();
+     ctx.arc(p.x*oc.width,p.y*oc.height,.8+p.r*1.8,0,6.28);ctx.fill()}
     else if(s.fx==='rain'){p.y+=.012*p.v;if(p.y>1)p.y=0;
-     ctx.strokeStyle='rgba(190,220,255,'+(.25+p.r*.4)+')';ctx.lineWidth=1;ctx.beginPath();
-     ctx.moveTo(p.x*cv.width,p.y*cv.height);ctx.lineTo(p.x*cv.width-2,p.y*cv.height+9+p.r*8);ctx.stroke()}
+     ctx.strokeStyle='rgba(195,225,255,'+(.3+p.r*.45)+')';ctx.lineWidth=1;ctx.beginPath();
+     ctx.moveTo(p.x*oc.width,p.y*oc.height);ctx.lineTo(p.x*oc.width-2,p.y*oc.height+9+p.r*8);ctx.stroke()}
     else{p.y-=.0008*p.v;p.x+=Math.sin(t*1.4+p.ph)*.0004;if(p.y<0)p.y=1;
-     ctx.strokeStyle='rgba(180,230,255,'+(.35+p.r*.45)+')';ctx.lineWidth=1;ctx.beginPath();
-     ctx.arc(p.x*cv.width,p.y*cv.height,1+p.r*3,0,6.28);ctx.stroke()}});
-   ctx.restore()})}
+     ctx.strokeStyle='rgba(185,235,255,'+(.4+p.r*.45)+')';ctx.lineWidth=1;ctx.beginPath();
+     ctx.arc(p.x*oc.width,p.y*oc.height,1+p.r*3,0,6.28);ctx.stroke()}});
+   ctx.globalCompositeOperation='destination-in';
+   ctx.drawImage(MATTES[si],0,0,oc.width,oc.height);
+   ctx.globalCompositeOperation='source-over';
+   const vc=cv.getContext('2d');vc.clearRect(0,0,cv.width,cv.height);vc.drawImage(oc,0,0)})}
  tick()}
 function viewScene(si){const s=SCENES[si];
  openModal(`<h3>${s.name} · ${s.sub}</h3><img class="profileimg" src="${IMGS[s.img]}">
