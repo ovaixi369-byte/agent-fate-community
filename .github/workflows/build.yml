@@ -21,13 +21,13 @@ jobs:
       - run: cd electron && npm install && npx electron-builder --win portable
       - uses: actions/upload-artifact@v4
         with: {name: AgentFateCommunity-exe, path: electron/dist/*.exe}
-      - name: Upload EXE to Release v3.0
+      - name: Upload EXE to Release v3.0.2
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create v3.0 --title "Agent命运共同体 独立版 3.0 完整复刻" --notes "空间最新版完整复刻：三场景原画、六人形象、粒子Matte、液态玻璃、全算法本地运行；API 配置页签自填免费 API 只存本机；数据存本机与空间不互通。" || true
-          gh release upload v3.0 electron/dist/*.exe --clobber
+          gh release create v3.0.2 --title "Agent命运共同体 独立版 3.0.2 完整复刻" --notes "空间最新版完整复刻：三场景原画、六人形象、粒子Matte、液态玻璃、全算法本地运行；API 配置页签自填免费 API 只存本机；数据存本机与空间不互通。" || true
+          gh release upload v3.0.2 electron/dist/*.exe --clobber
   apk:
     runs-on: ubuntu-latest
     steps:
@@ -46,7 +46,7 @@ jobs:
           cd android; mkdir -p build/gen build/classes build/dex assets
           cp ../standalone-full/dist/index.html ../standalone-full/dist/app.js ../standalone-full/dist/app.css assets/
           "$BT/aapt2" compile --dir res -o build/res.zip
-          "$BT/aapt2" link -o build/unsigned.apk -I "$AJAR" --manifest AndroidManifest.xml -A assets --java build/gen --min-sdk-version 26 --target-sdk-version 34 --version-code 4 --version-name 3.0.1 build/res.zip
+          "$BT/aapt2" link -o build/unsigned.apk -I "$AJAR" --manifest AndroidManifest.xml -A assets --java build/gen --min-sdk-version 26 --target-sdk-version 34 --version-code 5 --version-name 3.0.2 build/res.zip
           javac -encoding UTF-8 -source 8 -target 8 -classpath "$AJAR" -d build/classes $(find build/gen src -name '*.java')
           "$BT/d8" --lib "$AJAR" --min-api 26 --output build/dex $(find build/classes -name '*.class')
           cp build/unsigned.apk build/withdex.apk; (cd build/dex && zip -q ../withdex.apk classes.dex)
@@ -55,9 +55,9 @@ jobs:
           "$BT/apksigner" sign --ks build/debug.keystore --ks-pass pass:android --key-pass pass:android --out AgentFateCommunity.apk build/aligned.apk
       - uses: actions/upload-artifact@v4
         with: {name: AgentFateCommunity-apk, path: android/AgentFateCommunity.apk}
-      - name: Upload APK to Release v3.0
+      - name: Upload APK to Release v3.0.2
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create v3.0 --title "Agent命运共同体 独立版 3.0 完整复刻" --notes "空间最新版完整复刻：三场景原画、六人形象、粒子Matte、液态玻璃、全算法本地运行；API 配置页签自填免费 API 只存本机；数据存本机与空间不互通。" || true
-          gh release upload v3.0 android/AgentFateCommunity.apk --clobber
+          gh release create v3.0.2 --title "Agent命运共同体 独立版 3.0.2 完整复刻" --notes "空间最新版完整复刻：三场景原画、六人形象、粒子Matte、液态玻璃、全算法本地运行；API 配置页签自填免费 API 只存本机；数据存本机与空间不互通。" || true
+          gh release upload v3.0.2 android/AgentFateCommunity.apk --clobber
