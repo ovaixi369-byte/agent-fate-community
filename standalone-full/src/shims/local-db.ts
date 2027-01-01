@@ -140,34 +140,44 @@ function deserialize(raw: string): StoreShape {
       ? new Date(v.$date) : v) as StoreShape;
 }
 
+let idbUsable = true;
 function idbGet(): Promise<string | null> {
   return new Promise((resolve) => {
+    // Android WebView under file:// can leave indexedDB.open pending
+    // forever (no success/error callback) — that hung ensureLoaded and
+    // the office query stayed in its loading skeleton ("重新加载中").
+    // Time out and fall back to localStorage/memory.
+    const timer = setTimeout(() => { idbUsable = false; resolve(null); }, 800);
+    const done = (v: string | null) => { clearTimeout(timer); resolve(v); };
     try {
       const req = indexedDB.open(IDB_NAME, 1);
       req.onupgradeneeded = () => req.result.createObjectStore("kv");
-      req.onerror = () => resolve(null);
+      req.onerror = () => { idbUsable = false; done(null); };
       req.onsuccess = () => {
         const tx = req.result.transaction("kv", "readonly");
         const get = tx.objectStore("kv").get("db");
-        get.onsuccess = () => resolve((get.result as string) ?? null);
-        get.onerror = () => resolve(null);
+        get.onsuccess = () => done((get.result as string) ?? null);
+        get.onerror = () => done(null);
       };
-    } catch { resolve(null); }
+    } catch { idbUsable = false; done(null); }
   });
 }
 function idbPut(value: string): Promise<void> {
+  if (!idbUsable) return Promise.resolve();
   return new Promise((resolve) => {
+    const timer = setTimeout(() => { idbUsable = false; resolve(); }, 1500);
+    const done = () => { clearTimeout(timer); resolve(); };
     try {
       const req = indexedDB.open(IDB_NAME, 1);
       req.onupgradeneeded = () => req.result.createObjectStore("kv");
-      req.onerror = () => resolve();
+      req.onerror = () => { idbUsable = false; done(); };
       req.onsuccess = () => {
         const tx = req.result.transaction("kv", "readwrite");
         tx.objectStore("kv").put(value, "db");
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => resolve();
+        tx.oncomplete = () => done();
+        tx.onerror = () => done();
       };
-    } catch { resolve(); }
+    } catch { idbUsable = false; done(); }
   });
 }
 
@@ -193,9 +203,9 @@ function persist() {
   persistTimer = setTimeout(() => {
     persistTimer = null;
     const raw = serialize();
-    void idbPut(raw);
-    try { localStorage.setItem(LS_KEY, raw); } catch { /* quota: IDB is primary */ }
-  }, 30);
+    if (idbUsable) { void idbPut(raw); }
+    else { try { localStorage.setItem(LS_KEY, raw); } catch { /* quota */ } }
+  }, 250);
 }
 
 /** Serialize every db operation; reads also queue behind pending writes. */

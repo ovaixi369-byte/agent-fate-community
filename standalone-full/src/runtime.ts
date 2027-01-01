@@ -87,6 +87,8 @@ function makeCtx(kind: "owner" | "agent"): Ctx {
   };
 }
 
+let officeCache: { key: string; value: unknown } | null = null;
+
 export async function callAction(
   name: string,
   args: unknown,
@@ -100,7 +102,19 @@ export async function callAction(
   }>)[name];
   if (!def) throw new Error(`未知动作 ${name}`);
   const parsed = def.request.parse(args ?? {});
-  return def.handler(makeCtx(kind), parsed);
+  const result = await def.handler(makeCtx(kind), parsed);
+  // Perf (standalone): the 3s office poll returns a fresh snapshot each
+  // time; when nothing but serverTime changed, hand back the previous
+  // object identity so React Query/React skip the full-page re-render
+  // on the phone. Poll cadence and status mapping are unchanged; any
+  // real change produces a new object and renders immediately.
+  if (name === "getOffice" && result && typeof result === "object") {
+    const { serverTime: _ignored, ...rest } = result as Record<string, unknown>;
+    const key = JSON.stringify(rest);
+    if (officeCache && officeCache.key === key) return officeCache.value;
+    officeCache = { key, value: result };
+  }
+  return result;
 }
 
 // Typed proxy used by the copied App.tsx (same shape as the space RPC).

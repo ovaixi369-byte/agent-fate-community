@@ -1,7 +1,7 @@
 // Standalone build: bundles the copied space client + copied server
 // actions (running locally) into dist/ static files for the Android
 // WebView shell and the Electron shell.
-import { rmSync, mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync } from "node:fs";
+import { rmSync, mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync, copyFileSync } from "node:fs";
 
 // Assets are committed as .webp.b64 text (push channel is UTF-8 only);
 // decode any missing .webp before bundling.
@@ -12,16 +12,21 @@ for (const f of readdirSync("src/assets")) {
   }
 }
 
-// Embed webp assets as data URLs (single-file dist; bun's dataurl
-// loader returns empty for .webp). Keeps APK/EXE/CI packaging trivial
-// and the pushed bundle plain UTF-8.
-const webpDataUrl = {
-  name: "webp-dataurl",
+// Externalize webp assets as real files under dist/assets/ (3.0.3 perf):
+// inlining 33 images as base64 made app.js 5.6MB, so the phone WebView
+// parsed megabytes of image text before first paint. Imports now return
+// a relative path; the browser decodes each image on demand. Packaging
+// (APK assets / Electron files / CI) copies dist/assets alongside.
+import { basename } from "node:path";
+const webpExternal = {
+  name: "webp-external",
   setup(build) {
-    build.onLoad({ filter: /\.webp$/ }, (args) => ({
-      contents: `export default "data:image/webp;base64,${readFileSync(args.path).toString("base64")}";`,
-      loader: "js",
-    }));
+    build.onLoad({ filter: /\.webp$/ }, (args) => {
+      mkdirSync("dist/assets", { recursive: true });
+      const name = basename(args.path);
+      copyFileSync(args.path, `dist/assets/${name}`);
+      return { contents: `export default "assets/${name}";`, loader: "js" };
+    });
   },
 };
 import tailwind from "bun-plugin-tailwind";
@@ -53,7 +58,7 @@ const result = await Bun.build({
   format: "iife",
   minify: true,
   define: { "process.env.NODE_ENV": '"production"' },
-  plugins: [dedupeReact, tailwind, webpDataUrl],
+  plugins: [dedupeReact, tailwind, webpExternal],
   naming: {
     entry: "app.[ext]",
     chunk: "[name]-[hash].js",

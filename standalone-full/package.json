@@ -18,7 +18,7 @@
   "build": "bun build.mjs"
  },
  "type": "module",
- "version": "3.0.2",
+ "version": "3.0.3",
  "overrides": {
   "react": "19.2.5",
   "react-dom": "19.2.5"

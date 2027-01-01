@@ -2964,7 +2964,9 @@ export function App() {
     // completely fresh snapshot and the whole page re-renders from
     // it, exactly as before that pass. The flat 3s cadence below
     // and $un's card-before-work rule are unchanged.
-    structuralSharing: false,
+    // Standalone perf: structural sharing ON so an unchanged 3s
+    // snapshot keeps identity and does not re-render the whole page
+    // on the phone; poll cadence and status mapping unchanged.
     queryFn: () => api.getOffice({}),
     // Live status sync (user rule 2026-12-28): the other five AIs'
     // status mapping refreshes every 3 seconds — scene pins, member
