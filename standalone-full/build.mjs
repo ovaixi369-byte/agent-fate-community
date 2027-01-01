@@ -26,6 +26,20 @@ const webpDataUrl = {
 };
 import tailwind from "bun-plugin-tailwind";
 
+// Force a single React copy: @ui-sdk/react (file: vendor dep) installs
+// a nested react under node_modules/@ui-sdk/react/node_modules, and two
+// React copies crash rendering ("Cannot read properties of null
+// (reading 'useId')" — black screen in the APK). Redirect every
+// react/react-dom import to the top-level copy.
+const dedupeReact = {
+  name: "dedupe-react",
+  setup(build) {
+    build.onResolve({ filter: /^react(-dom)?($|\/)/ }, (args) => ({
+      path: Bun.resolveSync(args.path, process.cwd()),
+    }));
+  },
+};
+
 rmSync("dist", { recursive: true, force: true });
 mkdirSync("dist", { recursive: true });
 
@@ -33,10 +47,13 @@ const result = await Bun.build({
   entrypoints: ["src/main.tsx"],
   outdir: "dist",
   target: "browser",
-  format: "esm",
+  // IIFE + classic <script> (not type="module"): module scripts are
+  // CORS-blocked under file:// (Android WebView android_asset), which
+  // left the APK on a black screen with only the title.
+  format: "iife",
   minify: true,
   define: { "process.env.NODE_ENV": '"production"' },
-  plugins: [tailwind, webpDataUrl],
+  plugins: [dedupeReact, tailwind, webpDataUrl],
   naming: {
     entry: "app.[ext]",
     chunk: "[name]-[hash].js",
@@ -51,6 +68,6 @@ if (!result.success) {
 
 const html = readFileSync("index.html", "utf8")
   .replace('<script src="./src/main.tsx" type="module"></script>',
-    '<link rel="stylesheet" href="./app.css" />\n    <script src="./app.js" type="module"></script>');
+    '<link rel="stylesheet" href="./app.css" />\n    <script src="./app.js" defer></script>');
 writeFileSync("dist/index.html", html);
 console.log("built dist/", result.outputs.map((o) => `${o.path} ${(o.size / 1024).toFixed(0)}KB`).join(", "));
