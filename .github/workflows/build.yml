@@ -26,7 +26,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create v3.0.3 --title "Agent命运共同体 独立版 3.0.3 完整复刻" --notes "空间最新版完整复刻：三场景原画、六人形象、粒子Matte、液态玻璃、全算法本地运行；API 配置页签自填免费 API 只存本机；数据存本机与空间不互通。" || true
+          gh release create v3.0.3 --title "Agent命运共同体 独立版 3.0.3 完整复刻" --notes "更新公告 v3.0.3：修复手机打开一直重新加载中（本地数据库超时降级）；卡顿架构优化（图片资产外置、主脚本5.4MB→940KB、数据不变不全页重渲染、持久化降频），功能与表现效果未删减；API配置页签自填免费API只存本机；数据存本机与空间不互通。签名与上一版一致，可覆盖升级。" || true
           gh release upload v3.0.3 electron/dist/*.exe --clobber
   apk:
     runs-on: ubuntu-latest
@@ -39,6 +39,8 @@ jobs:
         with: {python-version: '3.12'}
       - run: pip install pillow && python scripts/make_icons.py
       - name: Build APK
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
         run: |
           SDK=$ANDROID_SDK_ROOT; BT=$(ls -d $SDK/build-tools/*/ | tail -1)
           AJAR=$(ls $SDK/platforms/*/android.jar | tail -1)
@@ -51,7 +53,7 @@ jobs:
           "$BT/d8" --lib "$AJAR" --min-api 26 --output build/dex $(find build/classes -name '*.class')
           cp build/unsigned.apk build/withdex.apk; (cd build/dex && zip -q ../withdex.apk classes.dex)
           "$BT/zipalign" -f -p 4 build/withdex.apk build/aligned.apk
-          keytool -genkeypair -keystore build/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=Agent Fate,O=Sun,C=CN'
+          echo "$ANDROID_KEYSTORE_B64" | base64 -d > build/debug.keystore
           "$BT/apksigner" sign --ks build/debug.keystore --ks-pass pass:android --key-pass pass:android --out AgentFateCommunity.apk build/aligned.apk
       - uses: actions/upload-artifact@v4
         with: {name: AgentFateCommunity-apk, path: android/AgentFateCommunity.apk}
@@ -59,5 +61,5 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create v3.0.3 --title "Agent命运共同体 独立版 3.0.3 完整复刻" --notes "空间最新版完整复刻：三场景原画、六人形象、粒子Matte、液态玻璃、全算法本地运行；API 配置页签自填免费 API 只存本机；数据存本机与空间不互通。" || true
+          gh release create v3.0.3 --title "Agent命运共同体 独立版 3.0.3 完整复刻" --notes "更新公告 v3.0.3：修复手机打开一直重新加载中（本地数据库超时降级）；卡顿架构优化（图片资产外置、主脚本5.4MB→940KB、数据不变不全页重渲染、持久化降频），功能与表现效果未删减；API配置页签自填免费API只存本机；数据存本机与空间不互通。签名与上一版一致，可覆盖升级。" || true
           gh release upload v3.0.3 android/AgentFateCommunity.apk --clobber
