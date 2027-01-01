@@ -1,0 +1,746 @@
+@import "tailwindcss";
+@import "tailwindcss-safe-area";
+
+/* The space is locked dark (color-scheme: dark below), so Tailwind's
+   dark: variant follows the .dark class on the app root instead of
+   the OS setting — the copied Liquid Glass UI components then always
+   render their dark glass, matching the scenes on any system theme. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --text-xs: 12px; --text-xs--line-height: 17px;
+  --text-sm: 14px; --text-sm--line-height: 21px;
+  --text-base: 16px; --text-base--line-height: 24px;
+  --text-lg: 18px; --text-lg--line-height: 26px;
+  --text-xl: 20px; --text-xl--line-height: 28px;
+  --text-2xl: 24px; --text-2xl--line-height: 32px;
+  --text-3xl: 30px; --text-3xl--line-height: 36px;
+}
+
+:root {
+  color-scheme: dark;
+  --bg: #100d0a;
+  --surface: #1b1611;
+  --surface2: #241c15;
+  --text: #f2e9d8;
+  --dim: #b3a189;
+  --border: rgba(255, 255, 255, 0.12);
+  --accent: #c9974f;
+  --on-accent: #241708;
+  --radius: 18px;
+  /* Apple token pass (dickwu HIG review + awesome-design-md Apple
+     DESIGN.md): dark canvas, six member colors and liquid-glass
+     gradients stay; only type/spacing/radius/hairline/touch/motion
+     follow the tokens. Radius ladder is concentric: outer panel 18,
+     inner card 11, control 8, small 5, capsule pill. Spacing rungs
+     4/8/12/17/24/32. */
+  --hairline: rgba(255, 255, 255, 0.12);
+  --radius-panel: 18px;
+  --radius-card: 11px;
+  --radius-control: 8px;
+  --radius-small: 5px;
+  --space-surface: var(--surface);
+  --space-surface-alt: var(--surface2);
+  --space-muted: var(--dim);
+  --space-border: var(--border);
+  --space-accent: var(--accent);
+}
+
+body {
+  background:
+    radial-gradient(1100px 460px at 50% -12%, rgba(201, 151, 79, 0.14), transparent 62%),
+    radial-gradient(820px 520px at 92% -4%, rgba(127, 178, 229, 0.10), transparent 58%),
+    radial-gradient(760px 560px at 6% 30%, rgba(168, 85, 247, 0.07), transparent 60%),
+    radial-gradient(820px 600px at 96% 55%, rgba(59, 130, 246, 0.08), transparent 60%),
+    radial-gradient(760px 560px at 10% 78%, rgba(249, 115, 22, 0.06), transparent 60%),
+    radial-gradient(900px 620px at 88% 96%, rgba(34, 197, 94, 0.05), transparent 60%),
+    var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+  line-height: 1.5;
+  letter-spacing: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display { font-family: "Noto Serif SC", "Songti SC", "STSong", serif; letter-spacing: -0.01em; }
+
+/* Premium finish: quiet focus ring, warm selection, no harsh outlines */
+:focus-visible { outline: 1px solid rgba(201,151,79,0.75); outline-offset: 2px; }
+::selection { background: rgba(201,151,79,0.32); }
+
+@layer base {
+  button, [role="button"], select, summary {
+    min-height: 2.5rem;
+  }
+  input:not([type="checkbox"], [type="radio"]) {
+    min-height: 2.75rem;
+  }
+}
+
+/* Snowfall is a canvas layer in App.tsx (SnowLayer), clipped by the
+   v4 glass matte (offscreen canvas + destination-in). */
+
+@keyframes pinPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255,255,255,0.35); }
+  50% { box-shadow: 0 0 0 7px rgba(255,255,255,0); }
+}
+.pin-working { animation: pinPulse 1.8s ease-in-out infinite; }
+
+@keyframes flicker {
+  0%, 100% { opacity: 0.55; } 45% { opacity: 0.85; } 70% { opacity: 0.65; }
+}
+.fire-glow {
+  background: radial-gradient(closest-side, rgba(255,150,50,0.5), transparent 70%);
+  animation: flicker 2.6s ease-in-out infinite; pointer-events: none;
+  /* Opacity-only animation on its own composited layer: no repaint. */
+  will-change: opacity; transform: translateZ(0);
+}
+
+/* Fixed-colour glass faces (scroll-stable round, user
+   2027-01-01: 每次滑动老是会变）. These faces used to be
+   translucent + backdrop-filter saturate/brightness: while
+   sliding, the page gradient moving behind them recoloured
+   every panel continuously, and lens grant/degrade swaps
+   changed them again. Now each face is a near-opaque fixed
+   gradient in the same haze blue-grey tone the composite used
+   to land on — no backdrop-filter, no canvas on large faces —
+   so a panel/card/column is pixel-identical before, during and
+   after a scroll. Small controls keep the real lens above this
+   same face (their same-colour twin); popups likewise. The
+   glass read comes from the top specular edge, hairline border
+   and soft shadow, exactly as before. */
+.liquid-glass {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0.025) 20%, transparent 38%),
+    linear-gradient(160deg, rgb(56,64,72), rgb(38,44,50) 55%, rgb(48,56,63));
+  border: 0.5px solid rgba(255,255,255,0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.34),
+    inset 1px 0 0 rgba(255,255,255,0.09),
+    inset -1px 0 0 rgba(255,255,255,0.05),
+    inset 0 -1px 0 rgba(255,255,255,0.07),
+    inset 0 -12px 20px rgba(0,0,0,0.12),
+    0 10px 26px rgba(0,0,0,0.30);
+}
+.liquid-glass-dark {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02) 22%, transparent 40%),
+    linear-gradient(160deg, rgb(42,49,56), rgb(28,33,38) 60%, rgb(36,42,48));
+  border: 0.5px solid rgba(255,255,255,0.13);
+  /* No left/right inset highlights on large faces (user
+     2027-01-01 light columns): top specular + hairline border
+     only. */
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.28),
+    inset 0 -1px 0 rgba(255,255,255,0.06),
+    inset 0 -10px 18px rgba(0,0,0,0.16),
+    0 8px 22px rgba(0,0,0,0.30);
+}
+.liquid-glass-strong {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0.03) 16%, transparent 32%),
+    linear-gradient(160deg, rgb(54,62,69), rgb(34,40,46) 58%, rgb(46,53,60));
+  border: 0.5px solid rgba(255,255,255,0.18);
+  /* Flat edges like .liquid-glass-dark: no side inset columns. */
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.40),
+    inset 0 -1px 0 rgba(255,255,255,0.08),
+    inset 0 -16px 28px rgba(0,0,0,0.18),
+    0 24px 52px rgba(0,0,0,0.46);
+}
+/* Deep-blue liquid glass: active state for the board's 放入 segmented
+   control, priority buttons and the 加入看板 submit (user request). */
+.liquid-deep-blue {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.20), rgba(255,255,255,0.04) 30%, transparent 52%),
+    linear-gradient(150deg, rgba(64,104,224,0.97), rgba(28,52,148,0.98) 55%, rgba(18,34,108,0.98));
+  border: 0.5px solid rgba(165,205,255,0.50);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.50),
+    inset 1px 0 0 rgba(255,255,255,0.20),
+    inset 0 -8px 14px rgba(4,10,48,0.36),
+    0 10px 24px rgba(0,0,0,0.34);
+}
+/* Deep-orange liquid glass: selected state for the 紧急 priority
+   (普通 selected is .liquid-deep-blue; user rule 2026-12-27). */
+.liquid-orange {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.22), rgba(255,255,255,0.05) 30%, transparent 52%),
+    linear-gradient(150deg, rgba(249,115,22,0.97), rgba(217,84,8,0.98) 55%, rgba(184,64,4,0.98));
+  border: 0.5px solid rgba(255,214,170,0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.52),
+    inset 1px 0 0 rgba(255,255,255,0.22),
+    inset 0 -8px 14px rgba(90,32,0,0.34),
+    0 10px 24px rgba(0,0,0,0.34);
+}
+.liquid-accent {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.22), rgba(255,255,255,0.05) 30%, transparent 52%),
+    linear-gradient(150deg, rgba(232,190,122,0.97), rgba(206,158,86,0.97) 55%, rgba(182,132,64,0.98));
+  border: 0.5px solid rgba(255,240,210,0.48);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.52),
+    inset 1px 0 0 rgba(255,255,255,0.22),
+    inset 0 -8px 14px rgba(110,66,10,0.18),
+    0 10px 24px rgba(0,0,0,0.32);
+}
+/* Transform/background transitions only — transitioning `filter`
+   repaints the backdrop blur every frame. Hover brightness stays as
+   an instant state change (desktop only in practice). */
+.liquid-btn { transition: transform 0.11s ease-out, opacity 0.11s ease-out, background-color 0.18s ease; }
+.liquid-btn:hover { filter: brightness(1.08); }
+.liquid-btn:active:not(:disabled) { transform: scale(0.97); opacity: 0.92; }
+/* Stable panels (user 2027-01-01): the work-log panel and the
+   已完成 column are fixed faces end to end — opaque panel/card
+   faces, no lens canvas, no backdrop-filter, no
+   content-visibility, and no hover/active brightness, scale or
+   icon sweep, so sliding a finger over them or the 3s status
+   poll cannot change their colour or flash them. Focus rings
+   and user-triggered state changes (fold, filter, confirm)
+   still show. */
+.stable-panel .liquid-btn:hover { filter: none; }
+.stable-panel .liquid-btn:hover:not(:disabled) { opacity: 1; }
+.stable-panel .liquid-btn:active:not(:disabled) { transform: none; opacity: 1; }
+.stable-panel button:active .icon-glass, .stable-panel .icon-glass:active { transform: none; }
+.stable-panel button:active .icon-glass::after, .stable-panel .icon-glass:active::after { background-position: 125% 0; }
+/* Six-member strip: press feedback is brightness/opacity only, never
+   scale, so tap-select / double-tap sheet / long-press detail keep
+   their exact geometry. The invisible ::after widens the hit area
+   4px vertically and 2px horizontally — inside the 8px cell gap, so
+   neighbours never overlap — without changing the visual cell. */
+.no-press-scale { transition: opacity 0.11s ease-out, filter 0.11s ease-out; }
+.liquid-btn.no-press-scale:active:not(:disabled) { transform: none; opacity: 0.94; filter: brightness(1.12); }
+.no-press-scale:active .icon-glass { transform: none; }
+.strip-hit { position: relative; }
+.strip-hit::after { content: ""; position: absolute; inset: -4px -2px; }
+/* Small chips (32px visual) get a transparent vertical hit expansion
+   to 44px without growing the layout or touching neighbours. */
+.hit-expand-y { position: relative; }
+.hit-expand-y::after { content: ""; position: absolute; inset: -6px 0; }
+
+/* Below-fold sections (roster / rules / board): the browser skips
+   their layout and paint until they approach the viewport, so the
+   scene first screen renders first. Intrinsic size is remembered
+   after first render, keeping scroll height stable. */
+.below-fold {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 720px;
+}
+
+@layer components {
+  /* Liquid Glass icons (iOS-style): every icon in the space — brand
+     badges, avatars, status dots, scene plate, picker chevron/thumbs,
+     close buttons, arrows — wears the same glass:
+     a specular top edge and refractive rim (::before), inner shadow
+     for thickness, a soft drop shadow, and a highlight band (::after)
+     that flows across on press while the icon itself deforms slightly.
+     Pattern artwork is unchanged; only the glass over it is added. */
+  .icon-glass {
+    position: relative;
+    isolation: isolate;
+    transition: transform 0.12s ease-out;
+  }
+  .icon-glass::before {
+    content: ""; position: absolute; inset: 0; z-index: 2;
+    border-radius: inherit; pointer-events: none;
+    background: linear-gradient(165deg, rgba(255,255,255,0.20), rgba(255,255,255,0.04) 38%, transparent 56%, rgba(255,255,255,0.06));
+    box-shadow:
+      inset 0 0 0 0.5px rgba(255,255,255,0.24),
+      inset 0 1px 1px rgba(255,255,255,0.42),
+      inset 1px 0 3px rgba(255,255,255,0.18),
+      inset 0 -5px 8px rgba(0,0,0,0.16),
+      inset -2px 0 5px rgba(0,0,0,0.08);
+  }
+  .icon-glass::after {
+    content: ""; position: absolute; inset: 0; z-index: 3;
+    border-radius: inherit; pointer-events: none;
+    background: linear-gradient(115deg, transparent 32%, rgba(255,255,255,0.28) 48%, transparent 64%);
+    background-size: 260% 260%;
+    background-position: 125% 0;
+    transition: background-position 0.55s ease;
+  }
+  button:active .icon-glass, .icon-glass:active { transform: scale(0.96); }
+  button:active .icon-glass::after, .icon-glass:active::after { background-position: -25% 0; }
+  /* Clear variant for brand badges / chevrons: rim + shadow only,
+     no backdrop-filter (scroll-stable round — a backdrop blur
+     recolours while sliding). */
+  .icon-glass-clear {
+    box-shadow: 0 3px 9px rgba(0,0,0,0.38), inset 0 0 0 0.5px rgba(255,255,255,0.35);
+  }
+  /* Status dots as glass beads: bright specular spot, shaded belly,
+     soft colored glow. Set --dot to the status color. */
+  .dot-glass {
+    background:
+      radial-gradient(circle at 32% 26%, rgba(255,255,255,0.95), rgba(255,255,255,0.28) 34%, transparent 58%),
+      var(--dot, #888);
+    box-shadow:
+      inset 0 -2px 3px rgba(0,0,0,0.38),
+      inset 0 1px 1px rgba(255,255,255,0.65),
+      0 1px 3px rgba(0,0,0,0.45),
+      0 0 7px color-mix(in srgb, var(--dot, #888) 55%, transparent);
+  }
+}
+
+@keyframes glassPop {
+  from { opacity: 0; transform: translateY(-4px) scale(0.96); filter: blur(6px); }
+  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+.glass-pop { animation: glassPop 0.25s cubic-bezier(0.2, 0, 0, 1) both; transform-origin: top center; will-change: transform, opacity, filter; }
+
+/* Status-switch sheet: rises from the bottom edge on phones with a
+   slight liquid settle (overshoot easing), fades/scales on desktop. */
+@keyframes sheetUp {
+  from { opacity: 0; transform: translateY(16px) scale(0.96); filter: blur(8px); }
+  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+.sheet-pop { animation: sheetUp 0.25s cubic-bezier(0.2, 0, 0, 1) both; transform-origin: center; will-change: transform, opacity, filter; }
+@keyframes backdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.backdrop-in { animation: backdropIn 0.18s ease both; }
+
+/* Exit animations (2027-01-01 deepening round): every liquid-glass
+   popup dematerializes symmetrically with its entrance — opacity
+   1→0, scale 1→0.96, blur returns, backdrop fades — over 200ms
+   cubic-bezier(0.4, 0, 0.2, 1), slightly quicker than the 250ms
+   entrance. The presence state machine in App.tsx (useModalPresence)
+   keeps the popup mounted for exactly this long after its close
+   path has already run, with pointer-events off so nothing can be
+   re-triggered mid-exit. */
+@keyframes glassOut {
+  from { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+  to { opacity: 0; transform: translateY(-4px) scale(0.96); filter: blur(6px); }
+}
+.glass-out { animation: glassOut 0.2s cubic-bezier(0.4, 0, 0.2, 1) both; transform-origin: top center; will-change: transform, opacity, filter; pointer-events: none; }
+@keyframes sheetOut {
+  from { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+  to { opacity: 0; transform: translateY(16px) scale(0.96); filter: blur(8px); }
+}
+.sheet-out { animation: sheetOut 0.2s cubic-bezier(0.4, 0, 0.2, 1) both; transform-origin: center; will-change: transform, opacity, filter; pointer-events: none; }
+@keyframes backdropOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+.backdrop-out { animation: backdropOut 0.2s cubic-bezier(0.4, 0, 0.2, 1) both; pointer-events: none; }
+/* Board assign form highlight after 空闲→工作中/思考中 jumps here:
+   a warm gold ring that breathes twice then settles, so the eye lands
+   on the prefilled 指派给 without any layout shift. */
+@keyframes assignGlow {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(201,151,79,0.35), 0 18px 44px rgba(0,0,0,0.35); }
+  50% { box-shadow: 0 0 0 2px rgba(222,178,110,0.85), 0 0 34px rgba(201,151,79,0.35), 0 18px 44px rgba(0,0,0,0.35); }
+}
+.assign-glow { animation: assignGlow 1.15s ease-in-out 2; }
+
+@keyframes sceneFade {
+  from { opacity: 0.25; transform: scale(1.012); }
+  to { opacity: 1; transform: scale(1); }
+}
+.scene-fade { animation: sceneFade 0.55s ease both; will-change: transform, opacity; }
+
+/* Landscape viewer scene switch (user 2027-01-01: switching inside
+   the enlarged scene had no visible UI change). The artwork layer
+   remounts per scene (key=scene) and plays a clear crossfade +
+   slide + settle; the 全部区域 label swaps with its own rise, and
+   the bottom indicator dots stretch/shrink in App.tsx. Transform
+   and opacity only — no backdrop blur, viewer stays lite. */
+@keyframes viewerSceneIn {
+  from { opacity: 0; transform: translateX(7%) scale(1.055); }
+  55% { opacity: 1; }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+.viewer-scene-in { animation: viewerSceneIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) both; will-change: transform, opacity; }
+/* Scene-switch title pill inside the landscape viewer: rises in
+   with the artwork, holds, then fades away (1.7s total, matching
+   the timer in App.tsx). Transform carries the -50% centring. */
+@keyframes viewerTitleIn {
+  0% { opacity: 0; transform: translateX(-50%) translateY(14px) scale(0.94); }
+  16% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+  78% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-8px) scale(0.97); }
+}
+.viewer-title-in { animation: viewerTitleIn 1.7s cubic-bezier(0.22, 1, 0.36, 1) both; will-change: transform, opacity; }
+@keyframes viewerLabelIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.viewer-label-in { display: inline-block; animation: viewerLabelIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .viewer-scene-in, .viewer-label-in { animation: fadeOnly 0.15s ease both; }
+  .viewer-title-in { animation: fadeOnly 0.15s ease both; }
+}
+
+/* Meeting-room storm rain is a canvas layer in App.tsx (RainLayer),
+   clipped by the v4 glass matte, streaking 45° outside the glass. */
+
+/* Undersea dome bubbles are a canvas layer in App.tsx (BubbleLayer),
+   clipped by the v4 dome matte, rising only in the sea outside. */
+
+/* Floating tab capsule （团队总览/任务看板）: hides on scroll down,
+   floats back on scroll up / stop. Transform + opacity only, on its
+   own composited layer — no layout shift, no backdrop repaint. */
+.tab-capsule {
+  transform-origin: top center;
+  transition: transform 0.38s cubic-bezier(0.32, 0.72, 0.24, 1), opacity 0.3s ease;
+  will-change: transform, opacity;
+}
+
+@keyframes fadeOnly {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes fadeOutOnly {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass-pop, .sheet-pop, .backdrop-in, .scene-fade { animation: fadeOnly 0.15s ease both; }
+  /* Exit under reduced motion: ~150ms opacity only, no scale,
+     translation or blur (matches the presence timer in App.tsx). */
+  .glass-out, .sheet-out, .backdrop-out { animation: fadeOutOnly 0.15s ease both; }
+  .pin-working, .fire-glow, .assign-glow { animation: none; }
+  .liquid-btn { transition: opacity 0.15s ease; }
+  .liquid-btn:active:not(:disabled) { transform: none; }
+  .icon-glass, .icon-glass::after { transition: none; }
+  button:active .icon-glass, .icon-glass:active { transform: none; }
+  .tab-capsule { transition: opacity 0.15s ease; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .liquid-glass, .liquid-glass-dark, .liquid-glass-strong, .icon-glass-clear,
+  .liquid-deep-blue, .liquid-orange, .liquid-accent {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .liquid-glass {
+    background: linear-gradient(160deg, rgba(44,51,58,0.96), rgba(30,35,40,0.97) 60%, rgba(38,44,50,0.96));
+  }
+  .liquid-glass-dark {
+    background: linear-gradient(160deg, rgba(38,44,50,0.97), rgba(26,30,34,0.98) 60%, rgba(34,39,44,0.97));
+  }
+  .liquid-glass-strong {
+    background: linear-gradient(160deg, rgba(52,60,67,0.97), rgba(34,39,44,0.98) 60%, rgba(46,53,60,0.97));
+  }
+  /* Liquid Glass UI surfaces: canvas off, plain CSS look stays
+     (tinted buttons keep their colour, clear glass keeps its
+     fallback tint) with no backdrop blur. */
+  [data-glass-host] {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  [data-glass-host] canvas {
+    display: none;
+  }
+}
+
+/* Fullscreen scene viewing （观赏）: the stage is always landscape.
+   In a landscape viewport it simply fills the screen; in portrait it
+   rotates 90° and swaps the viewport axes, so the office scene is
+   viewed sideways at full size even when the shell refuses a real
+   fullscreen/orientation lock. Pins, speech bubbles and the
+   全部区域 button rotate with it and stay tappable. */
+.viewer-rotor {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+@media (orientation: portrait) {
+  .viewer-rotor {
+    inset: auto;
+    top: 0;
+    left: 0;
+    width: 100dvh;
+    height: 100dvw;
+    transform-origin: top left;
+    transform: rotate(90deg) translateY(-100%);
+  }
+}
+
+/* Landscape viewing mode, lightweight: no backdrop blur anywhere in
+   the viewer (the single biggest phone GPU cost over a full-screen
+   scene) — glass surfaces become near-opaque dark tints instead,
+   visually near-identical over the dark artwork. No pin pulse, no
+   icon highlight sweep. Labels keep normal size:观赏 is for looking. */
+.viewer-lite .liquid-glass,
+.viewer-lite .liquid-glass-dark,
+.viewer-lite .liquid-glass-strong,
+.viewer-lite .icon-glass-clear {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.viewer-lite .liquid-glass {
+  background: linear-gradient(150deg, rgba(44,51,58,0.88), rgba(28,33,38,0.90) 55%, rgba(38,44,50,0.88));
+}
+.viewer-lite .liquid-glass-strong {
+  background: linear-gradient(155deg, rgba(56,64,72,0.94), rgba(30,35,40,0.96) 60%, rgba(46,53,60,0.94));
+}
+.viewer-lite .pin-working { animation: none; }
+.viewer-lite .icon-glass::after { transition: none; }
+/* Scene plate keeps its normal small size in the viewer too —
+   scaling it up made the vertical label dominate the rotated
+   phone screen and occlude the artwork. */
+
+/* Fold limited area (2026-12-28): expanded folds show at most 2
+   items and scroll inside the region — thin blue scrollbar so the
+   inner scroll reads as intentional, not a page scroll. */
+.fold-scroll { scrollbar-width: thin; scrollbar-color: rgba(96,150,230,0.5) transparent; }
+.fold-scroll::-webkit-scrollbar { width: 4px; }
+.fold-scroll::-webkit-scrollbar-thumb { background: rgba(96,150,230,0.5); border-radius: 999px; }
+.fold-scroll::-webkit-scrollbar-track { background: transparent; }
+
+/* Viewer scene plate rises in on each switch (plate remounts per
+   scene); page plate untouched. */
+.viewer-lite .scene-plate { animation: viewerLabelIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .viewer-lite .scene-plate { animation: fadeOnly 0.15s ease both; }
+}
+
+
+/* Unified modal title zone (2027-01-01 aesthetic pass): every
+   sheet head — title, close button, content below — shares the
+   same bottom hairline and spacing, in the liquid-glass language
+   (hairline rim light, no fog). Close semantics untouched. */
+.modal-head {
+  padding-bottom: 12px;
+  border-bottom: 0.5px solid rgba(255, 255, 255, 0.10);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+/* Member-profile sheet flat edges (user 2027-01-01): the canvas rim
+   light is zeroed in SOFT_GLASS_OPTICS; this removes the CSS side
+   inset highlights too, so neither layer can draw vertical light
+   columns — uniform hairline + gentle top sheen only. */
+.liquid-glass-strong.profile-sheet {
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.28),
+    inset 0 -16px 28px rgba(0,0,0,0.18),
+    0 24px 52px rgba(0,0,0,0.46);
+}
+
+/* Board background = team-overview background (user 2027-01-01:
+   看板背景不要总体雾霾蓝，改成跟团队总览一样）. The three columns
+   use the exact .liquid-glass-dark fixed-colour recipe the
+   overview panels wear — same haze blue-grey gradient, rim and
+   shadow; all three columns identical, semantics stay on the
+   dot + top line. Scroll-stable round: no backdrop-filter and
+   no lens canvas on columns/form/log panels, so sliding never
+   recolours them. Foreground keeps its fixed colours: task
+   cards (.board-card over the fixed column), inputs
+   (.haze-input + blue focus ring), count badges, buttons and
+   the Switch rows keep their families. */
+.board-column {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02) 22%, transparent 40%),
+    linear-gradient(160deg, rgb(42,49,56), rgb(28,33,38) 60%, rgb(36,42,48));
+  border: 0.5px solid rgba(255,255,255,0.13);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.28),
+    inset 0 -1px 0 rgba(255,255,255,0.06),
+    inset 0 -10px 18px rgba(0,0,0,0.16),
+    0 8px 22px rgba(0,0,0,0.30);
+}
+.haze-fixed-badge {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.14), rgba(255,255,255,0.04) 45%, rgba(255,255,255,0.06)),
+    rgb(70,80,89);
+  border: 0.5px solid rgba(255,255,255,0.20);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.34),
+    inset 0 -5px 9px rgba(0,0,0,0.18),
+    0 4px 12px rgba(0,0,0,0.28);
+  color: rgba(240,244,247,0.94);
+}
+/* Empty-column well: overview inner-surface language (.liquid-glass
+   clear sheen) with a dashed rim, so it sits in the column instead
+   of reading as a solid haze slab. */
+.haze-empty {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0.025) 20%, transparent 38%),
+    linear-gradient(160deg, rgba(255,255,255,0.045), rgba(255,255,255,0.015) 55%, rgba(255,255,255,0.03));
+  border: 0.5px dashed rgba(255,255,255,0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.22),
+    inset 0 -10px 18px rgba(0,0,0,0.14);
+  color: var(--dim);
+}
+.haze-input {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0.025) 38%, rgba(255,255,255,0.045)),
+    linear-gradient(160deg, rgba(78,88,98,0.97), rgba(56,64,72,0.97) 55%, rgba(66,75,84,0.97));
+  border: 0.5px solid rgba(255,255,255,0.20);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.32),
+    inset 0 -8px 14px rgba(0,0,0,0.16),
+    0 6px 16px rgba(0,0,0,0.24);
+  color: #f4f6f8;
+}
+/* Input focus (user 2027-01-01): a blue ring that hugs the field's
+   own rounded outline — never the global gold :focus-visible
+   outline, which drew a yellow box around the inner <input> of
+   the pill-shaped GlassInput host, offset from its shape.
+   box-shadow follows border-radius, so the ring + halo trace the
+   whole field (pill inputs and 11px textareas alike) with no
+   offset and no square corners. :focus-within covers the kit
+   GlassInput host (focus sits on its inner input); :focus covers
+   the degraded input and the plain textareas. Blur restores the
+   resting glass edge above. */
+.haze-input {
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  caret-color: #3291ff;
+}
+.haze-input:focus,
+.haze-input:focus-within {
+  border-color: rgba(50, 145, 255, 0.90);
+  outline: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.32),
+    inset 0 -8px 14px rgba(0,0,0,0.16),
+    0 0 0 1.5px rgba(50, 145, 255, 0.95),
+    0 0 0 4.5px rgba(50, 145, 255, 0.20),
+    0 6px 16px rgba(0,0,0,0.24);
+}
+/* No text field ever shows the gold outline: the ring above is
+   the focus indication. The inner input of a GlassInput host
+   gets no ring of its own (it would sit inside the pill); a
+   plain field without .haze-input still gets the same blue ring
+   on its own outline. */
+input:focus, input:focus-visible,
+textarea:focus, textarea:focus-visible {
+  outline: none;
+  caret-color: #3291ff;
+}
+input:focus, textarea:focus {
+  box-shadow:
+    0 0 0 1.5px rgba(50, 145, 255, 0.95),
+    0 0 0 4.5px rgba(50, 145, 255, 0.20);
+}
+.haze-input input:focus, .haze-input input:focus-visible {
+  box-shadow: none;
+}
+/* Kit GlassInput host once its canvas draws: the kit resets the
+   host with box-shadow:none!important + transparent border (the
+   glass canvas is the surface), so the ring above cannot paint
+   there. An overlay border on the host itself traces the same
+   pill outline above the canvas instead — inset just outside
+   the edge, inheriting the host's radius, blue with the same
+   halo. Degraded/pre-canvas hosts keep the box-shadow ring. */
+div.haze-input[data-glass-ready]:focus-within::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: 2;
+  border: 2px solid rgba(50, 145, 255, 0.95);
+  border-radius: inherit;
+  box-shadow: 0 0 0 3px rgba(50, 145, 255, 0.20);
+  pointer-events: none;
+  animation: fadeOnly 0.16s ease both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .haze-input { transition: none; }
+  div.haze-input[data-glass-ready]:focus-within::after { animation: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .board-column {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    /* Same opaque fallback as .liquid-glass-dark above. */
+    background: linear-gradient(160deg, rgba(38,44,50,0.97), rgba(26,30,34,0.98) 60%, rgba(34,39,44,0.97));
+  }
+}
+/* Same-colour CSS twins for the small-control lenses
+   (scroll-stable round, user 2027-01-01). .fixed-glass is the
+   twin for fold toggles, count/health badges, picker triggers
+   and clear card buttons: black-white haze blue-grey
+   near-opaque face, top sheen, hairline rim, soft shadow, no
+   backdrop-filter. The lens tint in App.tsx (CALIBRATED_GLASS)
+   is solved against this recipe so canvas centre and twin
+   centre land within ~3/255, and the grant is locked per
+   visibility stint, so scrolling never swaps the two. When the
+   canvas draws, the kit clears this face (data-glass-ready)
+   and the refraction/rim take over. */
+.fixed-glass {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0.025) 38%, rgba(255,255,255,0.045)),
+    linear-gradient(160deg, rgb(52,60,67), rgb(30,35,40) 60%, rgb(44,51,58));
+  border: 0.5px solid rgba(255,255,255,0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.30),
+    inset 1px 0 0 rgba(255,255,255,0.07),
+    inset -1px 0 0 rgba(255,255,255,0.04),
+    inset 0 -1px 0 rgba(255,255,255,0.06),
+    inset 0 -10px 18px rgba(0,0,0,0.16),
+    0 8px 22px rgba(0,0,0,0.30);
+}
+/* Work-log title bar: a haze band over the fixed panel face —
+   both layers fixed, so the composite never moves on scroll. */
+.fixed-head-band {
+  background: linear-gradient(180deg, rgba(102,114,124,0.22), rgba(102,114,124,0.12) 60%, rgba(102,114,124,0.16));
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.18),
+    inset 0 -1px 0 rgba(255,255,255,0.06);
+}
+/* Task cards inside the columns (user 2027-01-01, phone
+   screenshot: the card face sat a bright, dull blue-grey slab
+   above its column). The card is now the same dark translucent
+   glass family as the team-overview panels / board columns
+   (.liquid-glass-dark / .board-column recipe, one shade deeper
+   because it stacks on the column) — no opaque light fill; a
+   hairline rim + top specular edge is all that separates card
+   from column. Card-local text tokens stay the cool slate side
+   of that family (the page-wide warm --text/--dim read
+   yellow-brown on blue-grey glass); member theme colours and
+   semantic status colours stay inline. Scroll-stable round:
+   the card is a fixed face over the fixed column (no lens, no
+   backdrop-filter), so scrolling cannot recolour it. */
+.board-card {
+  --text: #eef3f7;
+  --dim: #a9b8c4;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.018) 22%, transparent 42%),
+    linear-gradient(160deg, rgba(40,47,54,0.34), rgba(22,27,32,0.40) 60%, rgba(34,40,46,0.36));
+  border: 0.5px solid rgba(255,255,255,0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.26),
+    inset 0 -1px 0 rgba(255,255,255,0.05),
+    inset 0 -10px 18px rgba(0,0,0,0.16),
+    0 6px 18px rgba(0,0,0,0.26);
+}
+/* Task-card bottom actions （待办/进行中/删除/编辑， user
+   2027-01-01: the four buttons read as tall ellipses with the
+   arrow badge pressed on the rim and text pushed right). One
+   shared face in the same dark translucent family as the
+   card — a touch lighter so the capsule reads as a control,
+   hairline rim, top specular — at a fixed 44px capsule height
+   in App.tsx, label centred as one group. Same-colour twin of
+   the card-action lens, locked per visibility stint. */
+.task-action-btn {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0.025) 38%, rgba(255,255,255,0.04)),
+    linear-gradient(160deg, rgba(58,67,75,0.42), rgba(34,40,46,0.46) 60%, rgba(48,56,63,0.42));
+  border: 0.5px solid rgba(255,255,255,0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.30),
+    inset 0 -6px 12px rgba(0,0,0,0.16),
+    0 4px 12px rgba(0,0,0,0.24);
+  color: rgba(240,244,247,0.95);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .board-card {
+    background: linear-gradient(160deg, rgba(32,38,44,0.98), rgba(22,26,30,0.98) 60%, rgba(28,33,38,0.98));
+  }
+  .task-action-btn {
+    background: linear-gradient(160deg, rgba(48,56,63,0.98), rgba(34,40,46,0.98) 60%, rgba(42,49,56,0.98));
+  }
+}
+/* 执行结果 fold chevron: points down closed, flips when open. */
+.task-result-chevron {
+  display: inline-block;
+  font-size: 15px;
+  line-height: 1;
+  transition: transform 0.2s ease;
+}
+.task-result[open] .task-result-chevron { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) {
+  .task-result-chevron { transition: none; }
+}
