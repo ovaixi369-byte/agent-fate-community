@@ -2,6 +2,7 @@
 
 ## ⬇️ 下载
 
+- **独立版 3.0 完整复刻**：空间最新版整套复制（前端零重构、服务端 36 actions 算法原样本地运行、API 配置页签），源码在 `standalone-full/`，对照表见 `standalone-full/PORTING.md`。APK/EXE 3.0 发布后在此更新下载链接。
 - **Android APK（2.0）**：[AgentFateCommunity.apk 直接下载](https://github.com/ovaixi369-byte/agent-fate-community/releases/download/v2.0/AgentFateCommunity.apk)
 - **Windows EXE（2.0）**：[Release v2.0 发布页](https://github.com/ovaixi369-byte/agent-fate-community/releases/tag/v2.0) 下载 `.exe`
 - **旧版**：[v1.0 发布页](https://github.com/ovaixi369-byte/agent-fate-community/releases/tag/v1.0)
