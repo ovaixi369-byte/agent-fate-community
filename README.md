@@ -2,14 +2,29 @@
 
 ## ⬇️ 下载
 
-- **独立版 3.0 完整复刻**：空间最新版整套复制（前端零重构、服务端 36 actions 算法原样本地运行、API 配置页签），源码在 `standalone-full/`，对照表见 `standalone-full/PORTING.md`。APK/EXE 3.0 发布后在此更新下载链接。
-- **Android APK（2.0）**：[AgentFateCommunity.apk 直接下载](https://github.com/ovaixi369-byte/agent-fate-community/releases/download/v2.0/AgentFateCommunity.apk)
-- **Windows EXE（2.0）**：[Release v2.0 发布页](https://github.com/ovaixi369-byte/agent-fate-community/releases/tag/v2.0) 下载 `.exe`
-- **旧版**：[v1.0 发布页](https://github.com/ovaixi369-byte/agent-fate-community/releases/tag/v1.0)
+- **最新版独立版 3.0.3（Android APK / Windows EXE）**：[Release v3.0.3 发布页](https://github.com/ovaixi369-byte/agent-fate-community/releases/tag/v3.0.3) 下载，更新公告也在该页。签名与上一版一致，可覆盖升级。
+- **全部版本与更新公告**：[Releases](https://github.com/ovaixi369-byte/agent-fate-community/releases)
+- **独立版源码**：空间最新版完整复刻（前端零重构、服务端 36 actions 算法原样本地运行、API 配置页签自填免费 API 只存本机），源码在 `standalone-full/`，对照表见 `standalone-full/PORTING.md`。
 
 一个由主 Agent 担任项目经理、调度多名不同厂家 AI 模型协作工作的组织系统，运行在 Muse 平台的空间（Space）中，手机端为主要使用面。
 
 核心思想：**状态必须映射真实动作，分工定了就真执行。** 谁在思考、谁在工作、谁受阻，界面上显示的必须与真实调用严丝合缝，不报假状态、不假装完成。
+
+## 截图
+
+三处办公室场景，六名成员同场办公：
+
+![雪山庄园](docs/screenshots/snow-mountain.svg)
+
+*雪山庄园 · 雪落群山 · 暖炉映雪*
+
+![城市雨夜](docs/screenshots/city-rain.svg)
+
+*城市雨夜 · 荧屏灯火 · 雷雨交加*
+
+![深海之境](docs/screenshots/deep-sea.svg)
+
+*深海之境 · 深海穹顶 · 幽蓝水母*
 
 ## 六人团队
 
@@ -54,7 +69,7 @@
 
 ## 已知限制
 
-- 无空间运行源码，需在 Muse 平台按指南重建；人物/场景图片资产未包含在仓库中，设定细节见完整版指南。
+- Muse 空间运行源码不在可导出范围，需在 Muse 平台按指南重建；独立版源码与场景原画已包含在本仓库，设定细节见完整版指南。
 - 平台无 WebSocket，状态同步用失效通知 + 3 秒轮询 + 焦点/重连快照实现。
 - 各免费模型通道的可用性与额度随供应商政策变化，调用前需复查零价状态。
 
@@ -64,9 +79,8 @@ Apache License 2.0，见 [LICENSE](LICENSE)。Copyright 2026 Sun (ovaixi369-byte
 
 ## 下载独立版（APK / EXE）
 
-独立重建版应用 2.0：与空间版同款界面功能——六人状态条（单击选中/双击状态/长按简介）、团队总览/任务看板/API 配置、雪山庄园/城市雨夜/深海之境三场景、看板派活真调用你自填的免费 API（普通/紧急、依赖、人工审核、手动关键验收门禁、智能派活、GPT 复核）、状态映射真实动作（思考中/已完成 45 秒/人工锁定/30 秒探活/备用接手）、Token 记账与通道健康。API 配置美化存入：每人折叠卡、免费通道预设、Key 掩码显隐、独立保存/测试连接/清除、完整度指示，Key 只存本机。桌面图标为雪山小屋原图（`assets/icon.b64` 为原图编码，构建时由 `scripts/make_icons.py` 生成各尺寸，不重绘）。
+独立版应用（最新 3.0.3，见上方下载区与[更新公告](https://github.com/ovaixi369-byte/agent-fate-community/releases/tag/v3.0.3)）：与空间版同款界面功能——六人状态条（单击选中/双击状态/长按简介）、团队总览/任务看板/API 配置、雪山庄园/城市雨夜/深海之境三场景、看板派活真调用你自填的免费 API（普通/紧急、依赖、人工审核、手动关键验收门禁、智能派活、GPT 复核）、状态映射真实动作（思考中/已完成 45 秒/人工锁定/30 秒探活/备用接手）、Token 记账与通道健康。API 配置美化存入：每人折叠卡、免费通道预设、Key 掩码显隐、独立保存/测试连接/清除、完整度指示，Key 只存本机。桌面图标为雪山小屋原图（`assets/icon.b64` 为原图编码，构建时由 `scripts/make_icons.py` 生成各尺寸，不重绘）。
 
-- Android：`AgentFateCommunity.apk`（Release v2.0 下载，Android 8.0+）
-- Windows：Release v2.0 下载 `.exe` 直接运行
+- Android / Windows：在 [Release v3.0.3](https://github.com/ovaixi369-byte/agent-fate-community/releases/tag/v3.0.3) 下载 APK / EXE（Android 8.0+）
 
 源码在本仓库 `app/`（应用本体）、`android/`（APK 壳）、`electron/`（EXE 壳）；GitHub Actions 工作流 `.github/workflows/build.yml` 可免费自动构建 APK 与 EXE。
